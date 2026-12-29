@@ -35,7 +35,7 @@ typography:
 
 **Motion.** One signature: on first arrival in a country, colour ripples outward from the arrival city, state by state. Supporting motion explains something: vehicles travel, cities pop on arrival, the date rolls, the camera moves only between countries. Ease out hard (`cubic-bezier(0.16, 1, 0.3, 1)`), no bounce. Nothing blocks input. With reduced motion, playback steps from stop to stop and the camera cuts.
 
-**Layout.** The map is the page. No pop-ups: results and undo appear inside the panel in use. Recap title and date top left, three buttons top right, playback along the bottom: a calendar of all 12 months at equal width, one dot per journey, so busy and quiet months show at a glance. With several years it shows years instead. Forms and lists slide in at the right and the map reframes beside them. No stat tiles, badges or scores.
+**Layout.** The map is the page. No pop-ups for results: they and undo appear inside the panel in use. Errors are the exception: a white toast above the playback bar, clear of the panel, that fades after a few seconds, waits while pointed at, and can be closed. Recap title and date top left, three buttons top right, playback along the bottom: a calendar of all 12 months at equal width, one dot per journey, so busy and quiet months show at a glance. With several years it shows years instead. Forms and lists slide in at the right and the map reframes beside them. No stat tiles, badges or scores.
 
 **Words.** Plain and short. Never "unlocked", "level" or "streak".
 

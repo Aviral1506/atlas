@@ -78,7 +78,7 @@ describe("file store", () => {
     const store = createFileStore(createMemoryStore(), file, { onProblem });
     await store.getSnapshot();
     file.edit("{ oops");
-    await vi.waitFor(() => expect(onProblem).toHaveBeenLastCalledWith("This file is not valid JSON."));
+    await vi.waitFor(() => expect(onProblem).toHaveBeenLastCalledWith([expect.stringContaining("not valid JSON")]));
     await expect(store.apply([{ op: "ignoreKey", key: "k" }])).rejects.toThrow("not valid JSON");
     expect(file.text).toBe("{ oops");
     expect(await store.getSnapshot()).toEqual(trips);

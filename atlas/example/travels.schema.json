@@ -1,392 +1,73 @@
 {
-  "title": "Atlas travels file",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "places": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^(gn:\\d+|custom:.+)$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "countryCode": {
-            "type": "string",
-            "pattern": "^[A-Z]{2}$"
-          },
-          "region": {
-            "type": "string"
-          },
-          "lat": {
-            "type": "number",
-            "minimum": -90,
-            "maximum": 90
-          },
-          "lng": {
-            "type": "number",
-            "minimum": -180,
-            "maximum": 180
-          },
-          "timezone": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "lat",
-          "lng"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "stays": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "placeId": {
-            "type": "string",
-            "pattern": "^(gn:\\d+|custom:.+)$"
-          },
-          "start": {
-            "type": "string"
-          },
-          "end": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "visit",
-              "transit"
-            ]
-          },
-          "tripId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "notes": {
-            "type": "string"
-          },
-          "source": {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "manual",
-                  "google-timeline"
-                ]
-              },
-              "importId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "key": {
-                "type": "string"
-              },
-              "editedByUser": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "type",
-              "editedByUser"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "placeId",
-          "kind",
-          "source"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "journeys": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "fromPlaceId": {
-            "type": "string",
-            "pattern": "^(gn:\\d+|custom:.+)$"
-          },
-          "toPlaceId": {
-            "type": "string",
-            "pattern": "^(gn:\\d+|custom:.+)$"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "car",
-              "train",
-              "plane",
-              "bus",
-              "ferry",
-              "motorcycle",
-              "bicycle",
-              "walk",
-              "other",
-              "unknown"
-            ]
-          },
-          "departDate": {
-            "type": "string"
-          },
-          "arriveDate": {
-            "type": "string"
-          },
-          "departAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-          },
-          "arriveAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-          },
-          "order": {
-            "type": "number"
-          },
-          "distanceKm": {
-            "default": 0,
-            "type": "number",
-            "minimum": 0
-          },
-          "tripId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "notes": {
-            "type": "string"
-          },
-          "source": {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "manual",
-                  "google-timeline"
-                ]
-              },
-              "importId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "key": {
-                "type": "string"
-              },
-              "editedByUser": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "type",
-              "editedByUser"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "fromPlaceId",
-          "toPlaceId",
-          "mode",
-          "source"
-        ],
-        "additionalProperties": false
-      }
-    },
+    "$schema": { "type": "string" },
+    "version": { "type": "number", "const": 1 },
+    "traveller": { "description": "Your name. The site is titled after the first word.", "type": "string", "minLength": 1 },
     "trips": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "notes": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "homes": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "placeId": {
-            "type": "string",
-            "pattern": "^(gn:\\d+|custom:.+)$"
-          },
-          "from": {
-            "type": "string"
-          },
-          "to": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "placeId"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "imports": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "importedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-          },
-          "format": {
-            "type": "string"
-          },
-          "rangeStart": {
-            "type": "string"
-          },
-          "rangeEnd": {
-            "type": "string"
-          },
-          "counts": {
-            "type": "object",
-            "properties": {
-              "stays": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
+          "id": { "description": "Any unique word. Leave it out and Atlas makes one from the name.", "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "notes": { "type": "string" },
+          "start": { "type": "string", "minLength": 1, "description": "Where the trip sets off from: a key of `places`." },
+          "date": { "description": "Only for a trip with no journeys: when you were in `start`.", "type": "string", "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$" },
+          "journeys": {
+            "default": [],
+            "description": "In travel order. End with a leg home if you came back.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "to": { "type": "string", "minLength": 1, "description": "A key of `places`." },
+                "by": {
+                  "type": "string",
+                  "enum": ["car", "train", "plane", "bus", "ferry", "motorcycle", "bicycle", "walk", "other", "unknown"],
+                  "description": "How you travelled."
+                },
+                "date": { "type": "string", "description": "As exact as you know: YYYY, YYYY-MM or YYYY-MM-DD.", "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$" },
+                "notes": { "type": "string" }
               },
-              "journeys": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
-              "skipped": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "stays",
-              "journeys",
-              "skipped"
-            ],
-            "additionalProperties": false
+              "required": ["to", "by"],
+              "additionalProperties": false,
+              "description": "One leg. It leaves from wherever the one before arrived."
+            }
           }
         },
-        "required": [
-          "id",
-          "importedAt",
-          "format",
-          "rangeStart",
-          "rangeEnd",
-          "counts"
-        ],
+        "required": ["name", "start"],
         "additionalProperties": false
       }
     },
-    "owner": {
-      "type": "array",
-      "items": {
+    "places": {
+      "type": "object",
+      "propertyNames": { "type": "string", "minLength": 1 },
+      "additionalProperties": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          }
+          "id": { "description": "gn: and the GeoNames number, so the site knows which city it is. Leave it out for places not in the city list.", "type": "string", "pattern": "^(gn:\\d+|custom:.+)$" },
+          "name": { "description": "Only if it differs from the key, such as for two cities called Paris.", "type": "string", "minLength": 1 },
+          "country": { "description": "Two-letter country code (ISO 3166-1).", "type": "string", "pattern": "^[A-Z]{2}$" },
+          "region": { "description": "State, province or similar.", "type": "string" },
+          "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+          "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+          "timezone": { "type": "string" }
         },
-        "required": [
-          "id",
-          "name"
-        ],
+        "required": ["lat", "lng"],
         "additionalProperties": false
-      }
+      },
+      "description": "Every city the trips mention, by name."
     },
-    "ignoredKeys": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "schemaVersion": {
-      "type": "number",
-      "const": 2
-    },
-    "exportedAt": {
-      "type": "string",
-      "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    "other": {
+      "description": "Written by Atlas for records that do not fit a simple trip. Leave it alone.",
+      "type": "object",
+      "propertyNames": { "type": "string" },
+      "additionalProperties": {}
     }
   },
-  "required": [
-    "places",
-    "stays",
-    "journeys",
-    "trips",
-    "homes",
-    "imports",
-    "owner",
-    "ignoredKeys",
-    "schemaVersion",
-    "exportedAt"
-  ],
-  "additionalProperties": false
+  "required": ["version", "trips", "places"],
+  "additionalProperties": false,
+  "title": "Atlas travels file"
 }

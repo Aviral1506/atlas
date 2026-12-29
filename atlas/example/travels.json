@@ -1,163 +1,32 @@
 {
-  "schemaVersion": 2,
-  "exportedAt": "2026-12-29T19:09:29.261Z",
-  "owner": [
-    {
-      "id": "753f95ce-3d9b-4cfa-bcb5-4a53e95200f1",
-      "name": "Your Name"
-    }
-  ],
-  "places": [
-    {
-      "id": "gn:2267057",
-      "name": "Lisbon",
-      "countryCode": "PT",
-      "lat": 38.72509,
-      "lng": -9.1498
-    },
-    {
-      "id": "gn:2510911",
-      "name": "Sevilla",
-      "countryCode": "ES",
-      "lat": 37.38283,
-      "lng": -5.97317
-    },
-    {
-      "id": "gn:2735943",
-      "name": "Porto",
-      "countryCode": "PT",
-      "lat": 41.14961,
-      "lng": -8.61099
-    },
-    {
-      "id": "gn:3117735",
-      "name": "Madrid",
-      "countryCode": "ES",
-      "lat": 40.4165,
-      "lng": -3.70256
-    }
-  ],
-  "stays": [
-    {
-      "id": "9acf5b12-0fbf-497a-a1c0-80065aab0669",
-      "placeId": "gn:2735943",
-      "start": "2025-03-14",
-      "end": "2025-03-16",
-      "kind": "visit",
-      "tripId": "53336b79-0f53-4eee-a3da-abd7fc682c8b",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    },
-    {
-      "id": "b74912d9-8d7f-4fa9-a002-8690701a604a",
-      "placeId": "gn:2510911",
-      "start": "2025-09",
-      "end": "2025-09",
-      "kind": "visit",
-      "tripId": "d8ffd4ac-9f24-446d-a266-38c589d9eb44",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    },
-    {
-      "id": "efed6e9f-3476-4a37-b70c-6553a1b8bbf6",
-      "placeId": "gn:3117735",
-      "start": "2025-09",
-      "end": "2025-09",
-      "kind": "visit",
-      "tripId": "d8ffd4ac-9f24-446d-a266-38c589d9eb44",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    }
-  ],
-  "journeys": [
-    {
-      "id": "00dc2e3d-0b98-4611-9247-2eb69f54935e",
-      "fromPlaceId": "gn:2267057",
-      "toPlaceId": "gn:3117735",
-      "mode": "plane",
-      "departDate": "2025-09",
-      "order": 0,
-      "distanceKm": 503.2,
-      "tripId": "d8ffd4ac-9f24-446d-a266-38c589d9eb44",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    },
-    {
-      "id": "0a4ba3b6-64fe-4562-abb9-f05ba94bbb66",
-      "fromPlaceId": "gn:2735943",
-      "toPlaceId": "gn:2267057",
-      "mode": "train",
-      "departDate": "2025-03-16",
-      "order": 1,
-      "distanceKm": 273.5,
-      "tripId": "53336b79-0f53-4eee-a3da-abd7fc682c8b",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    },
-    {
-      "id": "14af3ff0-a6f4-47e7-aae5-451d5a9457fb",
-      "fromPlaceId": "gn:3117735",
-      "toPlaceId": "gn:2510911",
-      "mode": "train",
-      "departDate": "2025-09",
-      "order": 1,
-      "distanceKm": 390.3,
-      "tripId": "d8ffd4ac-9f24-446d-a266-38c589d9eb44",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    },
-    {
-      "id": "9898ea7a-dacb-4a27-9f40-46946c125295",
-      "fromPlaceId": "gn:2267057",
-      "toPlaceId": "gn:2735943",
-      "mode": "train",
-      "departDate": "2025-03-14",
-      "order": 0,
-      "distanceKm": 273.5,
-      "tripId": "53336b79-0f53-4eee-a3da-abd7fc682c8b",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    },
-    {
-      "id": "bb085cde-7e60-425e-bc89-0360a65fdce5",
-      "fromPlaceId": "gn:2510911",
-      "toPlaceId": "gn:2267057",
-      "mode": "car",
-      "departDate": "2025-09",
-      "order": 2,
-      "distanceKm": 315.6,
-      "tripId": "d8ffd4ac-9f24-446d-a266-38c589d9eb44",
-      "source": {
-        "type": "manual",
-        "editedByUser": false
-      }
-    }
-  ],
+  "$schema": "../example/travels.schema.json",
+  "version": 1,
+  "traveller": "Your Name",
   "trips": [
     {
-      "id": "53336b79-0f53-4eee-a3da-abd7fc682c8b",
-      "name": "Porto"
+      "id": "porto",
+      "name": "Porto",
+      "start": "Lisbon",
+      "journeys": [
+        { "to": "Porto", "by": "train", "date": "2025-03-14" },
+        { "to": "Lisbon", "by": "train", "date": "2025-03-16" }
+      ]
     },
     {
-      "id": "d8ffd4ac-9f24-446d-a266-38c589d9eb44",
-      "name": "Spain"
+      "id": "spain",
+      "name": "Spain",
+      "start": "Lisbon",
+      "journeys": [
+        { "to": "Madrid", "by": "plane", "date": "2025-09" },
+        { "to": "Sevilla", "by": "train", "date": "2025-09" },
+        { "to": "Lisbon", "by": "car", "date": "2025-09" }
+      ]
     }
   ],
-  "homes": [],
-  "imports": [],
-  "ignoredKeys": []
+  "places": {
+    "Lisbon": { "id": "gn:2267057", "country": "PT", "lat": 38.72509, "lng": -9.1498 },
+    "Porto": { "id": "gn:2735943", "country": "PT", "lat": 41.14961, "lng": -8.61099 },
+    "Madrid": { "id": "gn:3117735", "country": "ES", "lat": 40.4165, "lng": -3.70256 },
+    "Sevilla": { "id": "gn:2510911", "country": "ES", "lat": 37.38283, "lng": -5.97317 }
+  }
 }

@@ -12,10 +12,14 @@ interface Props {
   onPlay: (tripId: string) => void;
   onEdit: (tripId: string) => void;
   onDelete: (tripId: string) => void;
+  /** Who made the state maps on show. */
+  credits: string[];
+  /** Countries whose state map should be there but failed. */
+  withoutStates: string[];
   onUndo: () => void;
 }
 
-export function TripsPanel({ data, timeline, deleted, onPlay, onEdit, onDelete, onUndo }: Props) {
+export function TripsPanel({ data, timeline, deleted, credits, withoutStates, onPlay, onEdit, onDelete, onUndo }: Props) {
   const trips = data.trips
     .map((trip) => ({ trip, legs: timeline.legs.filter((leg) => leg.step.tripId === trip.id) }))
     .sort((a, b) => {
@@ -65,7 +69,8 @@ export function TripsPanel({ data, timeline, deleted, onPlay, onEdit, onDelete, 
       <footer className="panel-footer">
         <p>
           Map: Natural Earth. Cities: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> (CC BY 4.0).
-          Regions: <a href="https://www.geoboundaries.org/" target="_blank" rel="noreferrer">geoBoundaries</a>, from DataMeet India (CC BY 2.5 IN) and Eurostat (CC BY 4.0).
+          {credits.length > 0 && <>States: <a href="https://www.geoboundaries.org/" target="_blank" rel="noreferrer">geoBoundaries</a>, from {credits.join(" and ")}.</>}
+          {withoutStates.length > 0 && <> The state map did not load for {withoutStates.join(" and ")}, so it shows in one colour. Reload to try again.</>}
         </p>
       </footer>
     </>

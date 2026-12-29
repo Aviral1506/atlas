@@ -19,20 +19,22 @@ export interface Step {
  */
 export function itinerary(data: AtlasData): Step[] {
   const { dated, undated } = chronology(data);
-  const groups = new Map<string, { date?: PartialDate; index: number; journeys: Journey[]; stays: Stay[] }>();
+  const orders = new Map(data.trips.map(({ id, order }) => [id, order]));
+  const groups = new Map<string, { date?: PartialDate; index: number; order: number; journeys: Journey[]; stays: Stay[] }>();
   [...dated, ...undated].forEach((entry, index) => {
     const item = entry.type === "stay" ? entry.stay : entry.journey;
     const key = item.tripId ?? item.id;
     let group = groups.get(key);
-    if (!group) groups.set(key, (group = { index, journeys: [], stays: [] }));
+    if (!group) groups.set(key, (group = { index, order: orders.get(key) ?? Infinity, journeys: [], stays: [] }));
     if (entry.date && (!group.date || comparePartialDates(entry.date, group.date) < 0)) group.date = entry.date;
     if (entry.type === "stay") group.stays.push(entry.stay);
     else group.journeys.push(entry.journey);
   });
 
   const inOrder = [...groups.values()].sort((a, b) => {
-    if (a.date && b.date) return comparePartialDates(a.date, b.date) || a.index - b.index;
-    return Number(!a.date) - Number(!b.date) || a.index - b.index;
+    const tie = a.order === b.order ? a.index - b.index : a.order - b.order;
+    if (a.date && b.date) return comparePartialDates(a.date, b.date) || tie;
+    return Number(!a.date) - Number(!b.date) || tie;
   });
   const travelled = new Set(data.journeys.flatMap((j) => [j.fromPlaceId, j.toPlaceId]));
   return inOrder.flatMap((group) => {
@@ -97,15 +99,28 @@ export function defaultTripName(stops: TripStop[]): string {
   return rest.length === 1 ? rest[0]! : `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}`;
 }
 
+/** "New York" becomes "new-york". Any alphabet. */
+export const slug = (name: string): string =>
+  name.normalize("NFD").replace(/\p{Diacritic}/gu, "").normalize("NFC").toLowerCase().replace(/[^\p{Letter}\p{Number}\p{Mark}]+/gu, "-").replace(/^-+|-+$/g, "");
+
+/** A readable id that no other trip has. */
+export function freeId(name: string, taken: ReadonlySet<string>): string {
+  const base = slug(name) || "trip";
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
 const manual = { type: "manual", editedByUser: false } as const;
 
 /** The changes that save a draft, as a new trip or over the one it came from. */
 export function saveTrip(data: AtlasData, draft: TripDraft, newId: () => string = () => crypto.randomUUID()): Change[] {
   const { stops } = draft;
-  const tripId = draft.id ?? newId();
+  const name = draft.name.trim() || defaultTripName(stops);
+  const tripId = draft.id ?? freeId(name, new Set(data.trips.map((trip) => trip.id)));
   const previous = data.trips.find((trip) => trip.id === tripId);
   const changes: Change[] = [];
-  const trip = { ...previous, id: tripId, name: draft.name.trim() || defaultTripName(stops) };
+  const trip = { ...previous, id: tripId, name };
   changes.push({ op: previous ? "update" : "create", entity: "trips", value: trip });
 
   const known = new Set(data.places.map((place) => place.id));

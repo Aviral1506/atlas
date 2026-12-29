@@ -154,12 +154,15 @@ export function applyChanges(data: AtlasData, changes: readonly Change[]): Atlas
   return next;
 }
 
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_, v) =>
+const canonical = (value: unknown): string => JSON.stringify(sameRecord(value));
+
+/** The value with its keys sorted, so that equal records look equal. */
+export const sameRecord = (value: unknown): unknown =>
+  JSON.parse(JSON.stringify(value, (_, v) =>
     v !== null && typeof v === "object" && !Array.isArray(v)
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
       : v,
-  );
+  ));
 
 /** The changes that turn `before` into `after`. Swap the arguments to undo. */
 export function diff(before: AtlasData, after: AtlasData): Change[] {

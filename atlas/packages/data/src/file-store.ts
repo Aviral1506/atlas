@@ -1,5 +1,5 @@
 import { applyChanges, diff, type Change } from "./changes.ts";
-import { exportFile, parseFile } from "./file.ts";
+import { AtlasFileError, exportFile, parseFile } from "./file.ts";
 import { ENTITIES, type AtlasData } from "./schema.ts";
 import type { AtlasStore } from "./store.ts";
 
@@ -15,7 +15,7 @@ export interface TravelsFile {
 
 export interface FileStoreOptions {
   /** What is wrong with the file, or undefined once it is fine again. The last good trips stay on screen meanwhile. */
-  onProblem?: (message: string | undefined) => void;
+  onProblem?: (lines: string[] | undefined) => void;
 }
 
 const isEmpty = (data: AtlasData) => ENTITIES.every((entity) => data[entity].length === 0);
@@ -34,25 +34,27 @@ export function createFileStore(live: AtlasStore, file: TravelsFile, { onProblem
     return result;
   };
 
+  /** Unused places are not in the file, but undoing a deletion may still need them. */
+  const match = async (wanted: AtlasData, opening = false) => {
+    const changes = diff(await live.getSnapshot(), wanted);
+    await live.apply(opening ? changes : changes.filter((change) => !(change.op === "delete" && change.entity === "places")));
+  };
   const pull = async () => {
     const found = await file.read();
     if (found.version === version) return;
-    const current = await live.getSnapshot();
     if (found.text === undefined) {
+      const current = await live.getSnapshot();
       // Never lose trips because the file went missing: write it again.
       version = isEmpty(current) ? found.version : await file.write(exportFile(current), found.version);
       return;
     }
-    // Places nobody uses are not in the file, but undoing a deletion may still need them.
-    const opening = version === undefined;
-    const changes = diff(current, parseFile(found.text)).filter((change) => opening || !(change.op === "delete" && change.entity === "places"));
-    await live.apply(changes);
+    await match(parseFile(found.text), version === undefined);
     version = found.version;
   };
   const refresh = () =>
     inTurn(pull).then(
       () => onProblem(undefined),
-      (error: unknown) => onProblem(error instanceof Error ? error.message : String(error)),
+      (error: unknown) => onProblem(error instanceof AtlasFileError ? error.problems : [error instanceof Error ? error.message : String(error)]),
     );
 
   const opened = refresh();
@@ -71,10 +73,12 @@ export function createFileStore(live: AtlasStore, file: TravelsFile, { onProblem
           const current = await live.getSnapshot();
           const next = applyChanges(current, changes);
           if (diff(current, next).length === 0) return;
-          const saved = await file.write(exportFile(next), version!);
+          const text = exportFile(next);
+          const saved = await file.write(text, version!);
           if (saved === undefined) continue; // Edited in between, so start again from the newer file.
           version = saved;
-          await live.apply(diff(await live.getSnapshot(), next));
+          // Matches what the file now says, ids included, so that reading it again changes nothing.
+          await match(parseFile(text));
           return;
         }
         throw new Error("The travels file keeps changing. Nothing was saved. Try again.");

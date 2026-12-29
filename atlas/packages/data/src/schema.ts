@@ -1,15 +1,13 @@
 import { z } from "zod";
 import { isPartialDate } from "./dates.ts";
 
-export const SCHEMA_VERSION = 2;
-
 /** Car, train and plane lead the UI; the rest exist so real trips always fit. */
 export const PRIMARY_MODES = ["car", "train", "plane"] as const;
 export const MODES = [
   ...PRIMARY_MODES, "bus", "ferry", "motorcycle", "bicycle", "walk", "other", "unknown",
 ] as const;
 
-const id = z.uuid();
+const id = z.string().min(1);
 const placeId = z.string().regex(/^(gn:\d+|custom:.+)$/, "must look like gn:123 or custom:…");
 const partialDate = z.string().refine(isPartialDate, "must be YYYY, YYYY-MM or YYYY-MM-DD");
 const timestamp = z.iso.datetime({ offset: true });
@@ -64,6 +62,8 @@ export const tripSchema = z.strictObject({
   id,
   name: z.string().trim().min(1),
   notes: z.string().optional(),
+  /** Its place in the file, which settles trips that start on the same date. */
+  order: z.number().optional(),
 });
 
 export const homeSchema = z.strictObject({
@@ -109,11 +109,6 @@ export const atlasDataSchema = z.strictObject({
   ignoredKeys: z.array(z.string()),
 });
 
-export const atlasFileSchema = atlasDataSchema.extend({
-  schemaVersion: z.literal(SCHEMA_VERSION),
-  exportedAt: timestamp,
-});
-
 export type Mode = (typeof MODES)[number];
 export type Place = z.infer<typeof placeSchema>;
 export type Source = z.infer<typeof sourceSchema>;
@@ -125,8 +120,6 @@ export type Owner = z.infer<typeof ownerSchema>;
 export type ImportRecord = z.infer<typeof importRecordSchema>;
 /** One person's whole dataset. */
 export type AtlasData = z.infer<typeof atlasDataSchema>;
-/** The exported file: the dataset plus a version and timestamp. */
-export type AtlasFile = z.infer<typeof atlasFileSchema>;
 
 export const ENTITIES = ["places", "stays", "journeys", "trips", "homes", "imports", "owner"] as const;
 export type EntityName = (typeof ENTITIES)[number];

@@ -1,6 +1,6 @@
 import { distanceKm, type Mode, type Place } from "@atlas/data";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
-import { Map as MapLibre, setWorkerUrl, type ExpressionSpecification, type LngLatBoundsLike } from "maplibre-gl";
+import { Map as MapLibre, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type LngLatBoundsLike } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
@@ -8,6 +8,7 @@ import { routeId, type Moment, type RouteLine, type Shot, type Timeline } from "
 import { BORDER, FONT, INK, LAND, PATCHWORK, WHITE, YELLOW } from "../theme.ts";
 import { citiesPassed, pickAnchors, sizeOf, type Passed } from "./context.ts";
 import { LINES } from "./lines.ts";
+import { statesOf, type StateMap } from "./states.ts";
 import { along, alongFrom, layOutRoutes, mercator, reversed, routePath, type Path, type Point } from "./routes.ts";
 import { unwrapDateLine } from "./unwrap.ts";
 import { drawPlane, drawPlaneShadow, drawTrainCar, drawVehicle, TRAIN } from "./vehicles.ts";
@@ -19,7 +20,6 @@ type Bounds = [west: number, south: number, east: number, north: number];
 interface WorldFile {
   topology: Topology<{ countries: GeometryCollection }>;
   bounds: Record<string, Bounds>;
-  regions: string[];
 }
 type Box = [left: number, top: number, right: number, bottom: number];
 type Majors = Record<string, [name: string, lng: number, lat: number][]>;
@@ -135,7 +135,9 @@ export class AtlasMap {
   readonly #world: WorldFile;
   readonly #majors: Majors;
   readonly #countryNames: Map<string, string>;
-  readonly #regions: RegionInfo[];
+  #regions: RegionInfo[] = [];
+  /** Countries drawn state by state, as a sorted list. */
+  #inStates = "";
   #timeline: Timeline | undefined;
   #moment: Moment | undefined;
   #live = false;
@@ -166,17 +168,12 @@ export class AtlasMap {
 
   static async create(container: HTMLElement): Promise<AtlasMap> {
     const world = await getJson<WorldFile>("/world.json");
-    const [majors, , ...regions] = await Promise.all([
+    const [majors] = await Promise.all([
       getJson<Majors>("/majors.json"),
       document.fonts.load(`800 20px ${FONT}`),
-      ...world.regions.map((code) => getJson<Topology<{ regions: GeometryCollection }>>(`/regions/${code}.json`)),
     ]);
     const countries = feature(world.topology, world.topology.objects.countries) as unknown as Shapes<{ code: string; name: string }>;
     countries.features = countries.features.map(unwrapDateLine);
-    const regionShapes: Shapes<{ id: string; country: string }> = {
-      type: "FeatureCollection",
-      features: regions.flatMap((topology) => (feature(topology, topology.objects.regions) as unknown as Shapes<{ id: string; country: string }>).features),
-    };
     const map = new MapLibre({
       container,
       attributionControl: false,
@@ -193,18 +190,16 @@ export class AtlasMap {
         version: 8,
         sources: {
           countries: { type: "geojson", data: countries, promoteId: "code", tolerance: 0.3 },
-          regions: { type: "geojson", data: regionShapes, promoteId: "id", tolerance: 0.3 },
+          regions: { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "id", tolerance: 0.3 },
         },
         layers: [
           { id: "sea", type: "background", paint: { "background-color": INK } },
           {
             id: "countries", type: "fill", source: "countries",
-            filter: ["!", ["in", ["get", "code"], ["literal", world.regions]]],
             paint: { "fill-color": patchwork, "fill-antialias": false },
           },
           {
             id: "borders", type: "line", source: "countries",
-            filter: ["!", ["in", ["get", "code"], ["literal", world.regions]]],
             paint: {
               "line-color": ["interpolate", ["linear"], ["number", ["feature-state", "lit"], 0], 0, BORDER, 1, INK],
               "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.6, 4, 1.4],
@@ -224,15 +219,14 @@ export class AtlasMap {
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     await map.once("load");
-    return new AtlasMap(map, world, majors, countries, regionShapes);
+    return new AtlasMap(map, world, majors, countries);
   }
 
-  private constructor(map: MapLibre, world: WorldFile, majors: Majors, countries: Shapes<{ code: string; name: string }>, regions: Shapes<{ id: string; country: string }>) {
+  private constructor(map: MapLibre, world: WorldFile, majors: Majors, countries: Shapes<{ code: string; name: string }>) {
     this.#map = map;
     this.#world = world;
     this.#majors = majors;
     this.#countryNames = new Map(countries.features.map(({ properties }) => [properties.code, properties.name]));
-    this.#regions = regions.features.map(({ properties, geometry }) => ({ id: properties.id, country: properties.country, centre: middle(geometry) }));
 
     this.#canvas = document.createElement("canvas");
     this.#canvas.className = "map-overlay";
@@ -276,6 +270,7 @@ export class AtlasMap {
 
   setTimeline(timeline: Timeline): void {
     this.#timeline = timeline;
+    this.#showStates(statesOf(timeline.countries.keys()));
     this.#paths = layOutRoutes(timeline.routes, [...timeline.places.values()].map(({ place }) => place));
     const lengthOf = (route: RouteLine) => this.#paths.get(route.id)!.lengths.at(-1)!;
     this.#drawOrder = timeline.routes.toSorted((a, b) => lengthOf(b) - lengthOf(a));
@@ -306,6 +301,18 @@ export class AtlasMap {
     this.#labels = labels;
     this.#shot = undefined;
     this.redraw();
+  }
+
+  /** Draws these countries state by state, and every other one whole. */
+  #showStates(states: Map<string, StateMap>): void {
+    const codes = [...states.keys()].sort();
+    if (codes.join() === this.#inStates) return;
+    this.#inStates = codes.join();
+    const features = [...states.values()].flatMap(({ shapes }) => shapes.features);
+    (this.#map.getSource("regions") as GeoJSONSource).setData({ type: "FeatureCollection", features });
+    this.#regions = features.map(({ properties, geometry }) => ({ id: properties.id, country: properties.country, centre: middle(geometry) }));
+    for (const layer of ["countries", "borders"]) this.#map.setFilter(layer, ["!", ["in", ["get", "code"], ["literal", codes]]]);
+    for (const { id, country } of this.#regions) this.#glowOf("regions", id, this.#litCountries.has(country) ? 1 : 0);
   }
 
   /** `live` is true while playing: things light up with a flourish rather than at once. */

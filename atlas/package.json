@@ -19,6 +19,9 @@
     "build:schema": "node packages/data/scripts/schema.ts",
     "dev": "npm run dev -w @atlas/web",
     "build": "npm run build -w @atlas/web",
+    "travels": "node apps/web/scripts/check-travels.ts",
+    "place": "node packages/places/scripts/find.ts",
+    "states": "node apps/web/scripts/states.ts",
     "build:map": "npm run build:map -w @atlas/web"
   },
   "devDependencies": {

@@ -1,0 +1,20 @@
+{
+  "GB": {
+    "bounds": [
+      -6.2,
+      49.96,
+      1.75,
+      58.66
+    ],
+    "credit": "Eurostat (CC BY 4.0)"
+  },
+  "IN": {
+    "bounds": [
+      68.09,
+      8.08,
+      97.41,
+      37.08
+    ],
+    "credit": "DataMeet India (CC BY 2.5 IN)"
+  }
+}

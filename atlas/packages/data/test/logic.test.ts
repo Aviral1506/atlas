@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyChanges, canFollow, chronology, comparePartialDates, distanceKm, emptyData, entriesInRange, exportFile,
-  filterData, isPartialDate, latestDay, mergeWith, migrate, parseFile, routes, stats, visitedCities,
+  filterData, isPartialDate, latestDay, mergeWith, parseFile, routes, stats, visitedCities,
 } from "../src/index.ts";
 import { create, delhi, japan, journey, kyoto, sanFrancisco, stay, tokyo, uuid } from "./helpers.ts";
 
@@ -77,21 +77,8 @@ describe("queries", () => {
 });
 
 describe("files", () => {
-  it("explains what is wrong", () => {
-    expect(() => parseFile("nope")).toThrow("not valid JSON");
-    expect(() => parseFile("[]")).toThrow("not an Atlas file");
-    expect(() => parseFile('{"schemaVersion":99}')).toThrow("newer version");
-    const file = JSON.parse(exportFile(data));
-    expect(() => parseFile(JSON.stringify({ ...file, places: [] }))).toThrow("place does not exist");
-    file.stays[0].start = "April";
-    expect(() => parseFile(JSON.stringify(file))).toThrow("YYYY");
-  });
   it("leaves out unused places", () => {
     expect(parseFile(exportFile(add(create("places", sanFrancisco)))).places).toHaveLength(3);
-  });
-  it("runs migrations in order", () => {
-    const steps = { 1: (f: object) => ({ ...f, a: 1 }), 2: (f: object) => ({ ...f, b: 2 }) };
-    expect(migrate({ schemaVersion: 1 }, steps, 3)).toEqual({ schemaVersion: 3, a: 1, b: 2 });
   });
   it("merges without overwriting, repeating imports or losing current data", () => {
     const google = (key: string) => ({ type: "google-timeline", key, editedByUser: false }) as const;

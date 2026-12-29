@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 /** The one JSON file in my-data, whatever it is called. ATLAS_FILE points somewhere else. */
 export function findFile(folder = FOLDER, chosen = process.env.ATLAS_FILE): string {
   if (chosen) return resolve(chosen);
-  const files = readdirSync(folder).filter((name) => name.endsWith(".json") && !name.startsWith("."));
+  const files = (existsSync(folder) ? readdirSync(folder) : []).filter((name) => name.endsWith(".json") && !name.startsWith("."));
   if (files.length > 1) throw new Error(`There are ${files.length} JSON files in my-data (${files.join(", ")}). Keep only one.`);
   return join(folder, files[0] ?? "travels.json");
 }

@@ -4,23 +4,26 @@ import {
 } from "@atlas/data";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AtlasMap, type Insets } from "./map/AtlasMap.ts";
+import { failedStates, loadStates, statesOf } from "./map/states.ts";
 import { localFile } from "./travels.ts";
+import { afterReading, type Trouble } from "./trouble.ts";
 import { buildTimeline, momentAt, recapTitle, today, type Leg } from "./playback.ts";
 import { Player } from "./player.ts";
 import { BigDate } from "./ui/BigDate.tsx";
 import { CloseIcon, PlusIcon } from "./ui/icons.tsx";
+import { Mistakes, Toast } from "./ui/Problem.tsx";
 import { TimelineBar } from "./ui/TimelineBar.tsx";
 import { TripEditor } from "./ui/TripEditor.tsx";
 import { TripsPanel } from "./ui/TripsPanel.tsx";
 
 /** The file can be read before the page is ready to show what is wrong with it. */
-const file = { problem: undefined as string | undefined, onProblem: (() => {}) as (message?: string) => void };
+const file = { trouble: undefined as Trouble | undefined, onTrouble: (() => {}) as (trouble?: Trouble) => void };
 const live = createIndexedDbStore();
 // On your own computer the JSON file is the source of truth. A published site has only the browser's copy.
 const store = import.meta.env.DEV ? createFileStore(live, localFile, {
-  onProblem: (message) => {
-    file.problem = message;
-    file.onProblem(message);
+  onProblem: (lines) => {
+    file.trouble = lines && { title: "Your travels file needs a fix", lines, hint: "The map shows your last good trips. Nothing is saved over the file.", file: true };
+    file.onTrouble(file.trouble);
   },
 }) : live;
 const history = createHistory(store);
@@ -44,8 +47,12 @@ export function App() {
   const mapBox = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<AtlasMap>();
   const [data, setData] = useState<AtlasData>();
-  const [failure, setFailure] = useState("");
-  const [fileProblem, setFileProblem] = useState<string>();
+  const [failure, setFailure] = useState<Trouble>();
+  /** What the toast says. */
+  const [trouble, setTrouble] = useState<Trouble>();
+  /** What is wrong with the file right now, whether or not the toast is still up. */
+  const [fileTrouble, setFileTrouble] = useState<Trouble>();
+  const clearTrouble = useCallback(() => setTrouble(undefined), []);
   const [panel, setPanel] = useState<Panel>();
   const [view, setView] = useState<View>("follow");
   const [deleted, setDeleted] = useState<string>();
@@ -61,9 +68,23 @@ export function App() {
 
   useEffect(() => {
     let current = true;
-    file.onProblem = setFileProblem;
-    setFileProblem(file.problem);
-    const read = () => store.getSnapshot().then((next) => { if (current) setData(next); }, () => setFailure("Your trips could not be opened. This browser may be blocking storage, as private windows can."));
+    file.onTrouble = (next) => {
+      setFileTrouble(next);
+      setTrouble((shown) => afterReading(shown, next));
+    };
+    file.onTrouble(file.trouble);
+    let asked = 0;
+    const read = async () => {
+      const turn = ++asked;
+      try {
+        const next = await store.getSnapshot();
+        // Loaded first, so that a country never flashes up without its states.
+        await loadStates(new Set(next.places.flatMap(({ countryCode }) => countryCode ?? [])));
+        if (current && turn === asked) setData(next);
+      } catch (error) {
+        setFailure({ title: "Your trips could not be opened", lines: [reason(error)], hint: "This browser may be blocking storage, as private windows can." });
+      }
+    };
     void read();
     const stop = store.subscribe(() => void read());
     return () => {
@@ -87,7 +108,7 @@ export function App() {
         created.onMoved = () => setView("free");
         setMap(created);
       },
-      () => setFailure("The map could not be loaded. Check your connection and reload the page."),
+      (error: unknown) => { if (live) setFailure({ title: "The map could not be loaded", lines: [reason(error)], hint: "Reload the page to try again." }); },
     );
     return () => {
       live = false;
@@ -199,13 +220,19 @@ export function App() {
     try {
       await history.apply(deleteTrip(data, id));
     } catch (error) {
-      return setFileProblem(reason(error));
+      return setTrouble({ title: "The trip was not deleted", lines: [reason(error)] });
     }
     setDeleted(data.trips.find((trip) => trip.id === id)!.name);
     setPanel({ type: "trips" });
   };
 
+  /** Still broken? Then say so again when it matters. */
+  const remind = () => {
+    if (fileTrouble) setTrouble({ ...fileTrouble });
+  };
+
   const startEditing = (draft?: TripDraft) => {
+    remind();
     player.pause();
     setPanel({ type: "edit", draft });
   };
@@ -216,6 +243,8 @@ export function App() {
   }, [title]);
 
   const empty = data && timeline?.legs.length === 0;
+  /** With nothing on the map to keep, the page itself explains, and stays until it is sorted out. */
+  const blocked = failure ?? (empty ? fileTrouble : undefined);
   const homeCode = (() => {
     const shot = timeline && momentAt(timeline, legIndex).shot;
     return shot?.type === "country" ? shot.code : undefined;
@@ -224,11 +253,11 @@ export function App() {
   return (
     <main data-panel={panelOpen || undefined} data-picking={picking ? "" : undefined}>
       <div className="map" ref={mapBox} />
-      <BigDate title={title} date={leg ? leg.step.date : resting || !leg ? now : undefined} caption={leg && caption(leg)} />
+      <BigDate title={title} date={leg ? leg.step.date : `${now.slice(0, 4)}-01`} caption={leg && caption(leg)} />
 
       <nav aria-label="Atlas">
         <button className="button primary" type="button" onClick={() => startEditing()}><PlusIcon /> Add trip</button>
-        <button className="button" type="button" aria-expanded={panel?.type === "trips"} onClick={() => setPanel(panel?.type === "trips" ? undefined : { type: "trips" })}>Trips</button>
+        <button className="button" type="button" aria-expanded={panel?.type === "trips"} onClick={() => { remind(); setPanel(panel?.type === "trips" ? undefined : { type: "trips" }); }}>Trips</button>
         <button className="button" type="button" onClick={() => setView(view === "follow" ? "world" : "follow")}>
           {view === "follow" ? "World map" : `Back to ${homeCode && map ? map.countryName(homeCode) : "my travels"}`}
         </button>
@@ -236,7 +265,13 @@ export function App() {
 
       {timeline && !empty && <TimelineBar timeline={timeline} player={player} playing={playing} onUse={() => { if (view === "free") setView("follow"); }} />}
 
-      {empty && !panel && (
+      {blocked && !panel ? (
+        <section className="welcome" role="alert">
+          <h2>{blocked.title}</h2>
+          <div className="welcome-text"><Mistakes {...blocked} hint={blocked.file ? "Your trips appear here as soon as it is fixed." : blocked.hint} /></div>
+          {!blocked.file && <button className="button primary" type="button" onClick={() => location.reload()}>Reload the page</button>}
+        </section>
+      ) : empty && !panel && (
         <section className="welcome">
           <h2>Where have you been?</h2>
           <p>Add a trip and watch it draw itself across the map.</p>
@@ -252,11 +287,11 @@ export function App() {
           </div>
           {panel.type === "trips" && data && timeline ? (
             <TripsPanel
-              data={data} timeline={timeline} deleted={deleted}
+              data={data} timeline={timeline} deleted={deleted} credits={[...statesOf(timeline.countries.keys()).values()].map(({ credit }) => credit)} withoutStates={[...timeline.countries.keys()].filter((code) => failedStates().has(code)).map((code) => map?.countryName(code) ?? code)}
               onPlay={(id) => { if (innerWidth < 760) setPanel(undefined); playTrip(id); }}
               onEdit={(id) => startEditing(openTrip(data, id))}
               onDelete={(id) => void remove(id)}
-              onUndo={() => { setDeleted(undefined); history.undo().catch((error: unknown) => setFileProblem(reason(error))); }}
+              onUndo={() => { setDeleted(undefined); history.undo().catch((error: unknown) => setTrouble({ title: "The trip could not be brought back", lines: [reason(error)] })); }}
             />
           ) : panel.type === "edit" && (
             <TripEditor
@@ -275,7 +310,7 @@ export function App() {
         </div>
       )}
 
-      {(failure || fileProblem) && <div className="banner" role="alert"><p>{failure || fileProblem!.split("\n").slice(0, 3).join(" ")}</p></div>}
+      {trouble && !(trouble.file && empty) && <Toast trouble={trouble} onGone={clearTrouble} />}
     </main>
   );
 }

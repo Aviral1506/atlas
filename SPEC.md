@@ -15,7 +15,10 @@ These override anything later in this document.
 - **The date** is always large at the top: today, or the date being replayed.
 - **No data controls on the site:** no import, backup, restore, samples, accounts or pop-ups for now. Adding, editing and deleting trips stay. The title at the top comes from the dataset's owner.
 - **Source of truth:** the JSON file in `atlas/my-data`. The browser's database is a working copy, filled from the file on opening and kept matched both ways while Atlas runs locally. The code is meant to be public and the data private, in separate repositories.
-- **Owner:** each dataset names the one person it belongs to (file version 2). Older files still open.
+- **Travels file:** trips from top to bottom, each a `start` and a chain of `journeys`, with cities listed by name in `places`. `packages/data/src/travels-format.ts` defines it. The flat records in section 6 are what the app works with, not what the file holds. Anything a simple trip cannot say goes in `other`, so nothing is lost.
+- **State maps** load only for countries in the travels. `npm run states -- add` fetches more.
+- **Errors** show as a toast that says what is wrong and where, leaves by itself or by hand, and returns if the problem is still there when it matters.
+- **Owner:** each dataset names the one person it belongs to.
 - **Month and year only** on screen, never the day.
 - **`getSnapshot()`** returns the dataset without the export timestamp and version.
 - **Look:** see `atlas/apps/web/DESIGN.md`.
