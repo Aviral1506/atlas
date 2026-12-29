@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "atlas", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "atlas", "run", "dev", "-w", "@atlas/web"], "port": 5199 }
+  ]
+}

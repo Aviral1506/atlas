@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+# Raw downloads that scripts/build-map.ts turns into the files in apps/web/public
+geonames/
+map-data/
+# Raw Google location exports: never commit these
+Timeline*.json
+location-history*.json
+# Your own travels. They can live in a private repository of their own inside this folder.
+my-data/
