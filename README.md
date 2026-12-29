@@ -63,6 +63,8 @@ cd atlas/my-data
 git init
 ```
 
+If you upload it, make it private. On another computer, clone Atlas first, then your travels into `atlas/my-data`, and start the site last.
+
 This works while Atlas runs on your own computer. A published copy of the site cannot reach the file, and keeps trips in each visitor's browser instead.
 
 ## State maps

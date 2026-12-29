@@ -58,6 +58,17 @@ While `npm run dev` is running, the site follows edits to the file, and saves tr
 
 `atlas/my-data/` is someone's location history. Git ignores it here. Never commit it to this repository, copy it into code, tests, examples or commit messages, or send it anywhere. If they want a history of it, make `atlas/my-data/` a repository of its own, private if it is ever uploaded.
 
+### If they keep their travels in a repository of their own
+
+It sits inside this one, at `atlas/my-data/`, which Git ignores here. It is not a submodule: commit and push each on its own, trips there and code here. To restore both, clone this repository, then theirs into `atlas/my-data`, and only then start the site. Started with no travels file, the site may write one first and block the second clone.
+
+```bash
+git clone <this repository> Atlas
+git clone <their travels repository> Atlas/atlas/my-data
+```
+
+That repository may have a `CLAUDE.md` with their own notes. Read it if so.
+
 ## When something goes wrong
 
 | What you see | What to do |
